@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Student Information Form</title>
+  <style>
+    :root {
+      --bg: #ffa9db;
+      --card: #ffbee4;
+      --fg: #690038;
+      --error: #e74c3c;
+      --valid: #27ae60;
+
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Times New Roman", serif;
+      margin: 40px;
+      background: var(--bg);
+      color: var(--fg);
+    }
+    h1 {
+      font-size: 26px;
+      margin: 0;
+      padding: 12px;
+      border-bottom: 2px solid #a33473;
+      text-align: center;
+      letter-spacing: .5px;
+    }
+    form {
+      width: min(760px, 92%);
+      margin: 20px auto 0;
+      padding: 20px;
+      background: var(--card);
+      border: 2px solid #000;
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+
+    /* Animating border strip for focus/invalid states */
+    .bar-strip {
+      height: 6px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--pink), var(--accent));
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform: translateX(-100%);
+      transition: transform 0.6s ease;
+    }
+
+
+    .bar-strip.active {
+      transform: translateX(0);
+    }
+
+
+    label { display: block; font-weight: bold; margin-top: 12px; }
+
+
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    .custom-select-input {
+      width: 100%;
+      padding: 12px;
+      margin-top: 6px;
+      border: 2px solid #000000;
+      border-radius: 6px;
+      background: #ffe9f5;
+      font-size: 16px;
+      outline: none;
+    }
+
+
+    .field { position: relative; }
+
+
+    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; min-height: 14px; }
+
+
+    .error { color: var(--error); font-size: 12px; margin-top: 4px; }
+    .valid { color: var(--valid); font-size: 12px; margin-top: 4px; }
+
+
+    .gender-label { border: 1px solid #333; display: inline-block; margin-right: 12px; padding: 4px 8px; border-radius: 4px; background: #f9f9f9; }
+    .gender-input { width: 15px; height: 15px; vertical-align: middle; margin-right: 6px; }
+
+
+    .btn-container { display: flex; justify-content: space-between; margin-top: 16px; gap: 10px; }
+    button { padding: 12px 18px; font-size: 16px; border: 1px solid #333; background-color: #f0f0f0; cursor: pointer; border-radius: 6px; flex: 1 1 0; }
+    button:hover { background-color: #e5e5e5; }
+
+
+    /* Custom select for Program */
+    .program-wrapper { position: relative; }
+    .program-display {
+      width: 100%; padding: 12px; border: 2px solid #333; border-radius: 6px; background: #fff; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .program-options {
+      position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+      max-height: 190px; overflow-y: auto; border: 2px solid #333; background: #fff;
+      border-radius: 6px; z-index: 10; display: none;
+      box-shadow: 0 6px 14px rgba(0,0,0,.08);
+    }
+    .program-options button {
+      width: 100%; text-align: left; padding: 10px 12px; border: none; background: #fff; cursor: pointer;
+    }
+    .program-options button:hover { background: #f7f7f7; }
+
+
+    /* Focus indicators for required fields on empty submission */
+    .required-empty {
+      border-color: var(--bar) !important;
+      box-shadow: 0 0 0 4px rgba(231,76,60,.15);
+    }
+
+
+    /* Global invalid field highlight bar when trying to submit */
+    .submit-block {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background: var(--bar);
+      transform: translateY(-100%);
+      transition: transform 0.3s ease;
+      z-index: 9999;
+    }
+    .submit-block.show {
+      transform: translateY(0);
+    }
+
+
+    /* Pink/Green theme toggle visuals (optional subtle) */
+    .theme-pill {
+      position: absolute;
+      right: 12px;
+      top: -18px;
+      background: var(--pink);
+      color: rgb(175, 86, 86);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 2px solid #fff;
+    }
+
+
+    @media (max-width: 600px) {
+      form { width: 100%; padding: 16px; }
+      .btn-container { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+
+  <div id="globalBar" class="submit-block" aria-hidden="true"></div>
+
+
+  <form id="studentForm" novalidate>
+    <div class="bar-strip" aria-hidden="true"></div>
+    <h1>Student Information Form</h1>
+    <span class="theme-pill" aria-label="Theme toggle hint">Pink/Green Theme</span>
+
+
+    <!-- Full Name -->
+    <div class="field">
+      <label for="name">Full Name</label>
+      <input type="text" id="name" name="name" placeholder="Enter your name" required />
+      <div id="nameHelp" class="hint"></div>
+    </div>
+
+
+    <!-- Age -->
+    <div class="field">
+      <label for="age">Age</label>
+      <input type="text" id="age" name="age" placeholder="Two digits max" required />
+      <div id="ageHelp" class="hint"></div>
+    </div>
+
+
+    <!-- Gender -->
+    <div class="field">
+      <label>Gender</label>
+      <span class="gender-label">
+        <input type="radio" name="gender" value="Male" class="gender-input" required/> Male
+      </span>
+      <span class="gender-label" style="margin-right:0;">
+        <input type="radio" name="gender" value="Female" class="gender-input" required/> Female
+      </span>
+      <div id="genderHelp" class="hint"></div>
+    </div>
+
+
+    <!-- Student ID -->
+    <div class="field">
+      <label for="studentId">Student ID</label>
+      <input type="text" id="studentId" name="studentId" placeholder="e.g., 24-00000" required />
+      <div id="studentIdHelp" class="hint"></div>
+    </div>
+
+
+    <!-- Program (custom dropdown) -->
+    <div class="field">
+      <label for="program">Program</label>
+      <div class="program-wrapper">
+        <div id="programDisplay" class="program-display" aria-label="Selected program" role="button" tabindex="0">Choose a program</div>
+        <div id="programOptions" class="program-options" aria-label="Program options" role="listbox">
+          <!-- options populated by JS -->
+        </div>
+      </div>
+      <input type="hidden" id="program" name="program" required />
+      <div id="programHelp" class="hint"></div>
+    </div>
+
+
+    <!-- School Year -->
+    <div class="field">
+      <label for="schoolYear">School Year</label>
+      <select id="schoolYear" name="schoolYear" required>
+        <option value="" disabled selected>Select your school year</option>
+        <option value="1st year">1st year</option>
+        <option value="2nd year">2nd year</option>
+        <option value="3rd year">3rd year</option>
+        <option value="4th year">4th year</option>
+      </select>
+      <div id="schoolYearHelp" class="hint"></div>
+    </div>
+
+
+    <!-- Phone Number -->
+    <div class="field">
+      <label for="phoneNumber">Phone Number</label>
+      <input type="text" id="phoneNumber" name="phoneNumber" placeholder="Starts with 09, 11 digits" required />
+      <div id="phoneNumberHelp" class="hint"></div>
+    </div>
+
+
+    <!-- Email -->
+    <div class="field">
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" placeholder="name@gmail.com" required />
+      <div id="emailHelp" class="hint"></div>
+    </div>
+
+
+    <!-- Buttons -->
+    <div class="btn-container">
+      <button type="submit" id="submitBtn">Submit</button>
+      <button type="button" onclick="cancelForm()">Cancel</button>
+    </div>
+  </form>
+
+
+  <script>
+    // Global bar to show submission errors
+    const globalBar = document.getElementById("globalBar");
+
+
+    // Helpers
+    function setMessage(el, text, cls) {
+      el.textContent = text;
+      el.className = cls;
+    }
+
+
+    // Validation rules (strict per user request)
+    const validators = {
+      name: v => /^[A-Za-z\s.,]+$/.test(v.trim()),
+      age: v => /^[0-9]{1,2}$/.test(v),
+      studentId: v => /^[0-9]{1,4}-[0-9]{1,5}$/.test(v) && v.length <= 8,
+      program: v => typeof v === "string" && v.trim().length > 0,
+      schoolYear: v => v && v !== "",
+      phoneNumber: v => /^09\d{9}$/.test(v),
+      email: v => /^[^\s@]+@gmail\.com$/.test(v),
+      required: v => v !== "" && v !== null && v !== undefined
+    };
+
+
+    // Program options
+    const programList = [
+      "Computer Science","Information Technology","Software Engineering","Data Science",
+      "Cybersecurity","Electrical Engineering","Mechanical Engineering","Business Analytics",
+      "Nursing","Education","Arts and Humanities","Marketing","Communications"
+    ];
+
+
+    const programDisplay = document.getElementById("programDisplay");
+    const programOptions = document.getElementById("programOptions");
+    const programInput = document.getElementById("program");
+
+
+    programList.forEach(p => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = p;
+      btn.addEventListener("click", () => selectProgram(p));
+      programOptions.appendChild(btn);
+    });
+
+
+    function showPrograms() { programOptions.style.display = "block"; }
+    function hidePrograms() { programOptions.style.display = "none"; }
+
+
+    function selectProgram(p) {
+      programDisplay.textContent = p;
+      programInput.value = p;
+      setMessage(document.getElementById("programHelp"), "Selected: " + p, "valid");
+      hidePrograms();
+      // immediate validation feedback
+      validateProgram();
+    }
+
+
+    programDisplay.addEventListener("click", () => {
+      programOptions.style.display = programOptions.style.display === "block" ? "none" : "block";
+    });
+    programDisplay.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        showPrograms();
+      }
+    });
+    document.addEventListener("click", (e) => {
+      if (!programDisplay.contains(e.target) && !programOptions.contains(e.target)) {
+        hidePrograms();
+      }
+    });
+
+
+    // Inputs
+    const nameInput = document.getElementById("name");
+    const nameHelp = document.getElementById("nameHelp");
+    nameInput.addEventListener("input", () => {
+      const v = nameInput.value;
+      if (v.trim() === "") {
+        setMessage(nameHelp, "Name is required.", "hint");
+        indicateEmpty(nameInput);
+      } else if (!validators.name(v)) {
+        setMessage(nameHelp, "Only letters, periods, commas, and spaces are allowed.", "error");
+        highlight(nameInput);
+      } else {
+        setMessage(nameHelp, "Looks good.", "valid");
+        clearHighlight(nameInput);
+      }
+    });
+
+
+    const ageInput = document.getElementById("age");
+    const ageHelp = document.getElementById("ageHelp");
+    ageInput.addEventListener("input", () => {
+      const v = ageInput.value;
+      if (v.trim() === "") {
+        setMessage(ageHelp, "Age is required.", "hint");
+        indicateEmpty(ageInput);
+      } else if (!validators.age(v)) {
+        setMessage(ageHelp, "Enter up to two digits (00-99).", "error");
+        highlight(ageInput);
+      } else {
+        setMessage(ageHelp, "Valid age.", "valid");
+        clearHighlight(ageInput);
+      }
+    });
+
+
+    const genderHelp = document.getElementById("genderHelp");
+    document.querySelectorAll('input[name="gender"]').forEach(r => {
+      r.addEventListener("change", () => {
+        const any = document.querySelector('input[name="gender"]:checked');
+        setMessage(genderHelp, any ? "Selected: " + any.value : "", any ? "valid" : "hint");
+        if (any) clearHighlight(r);
+      });
+    });
+
+
+    const sidInput = document.getElementById("studentId");
+    const sidHelp = document.getElementById("studentIdHelp");
+    sidInput.addEventListener("input", () => {
+      const v = sidInput.value;
+      if (v.trim() === "") {
+        setMessage(sidHelp, "Student ID is required.", "hint");
+        indicateEmpty(sidInput);
+      } else if (!validators.studentId(v)) {
+        setMessage(sidHelp, "Format: digits-digits, total length up to 8 (e.g., 24-00000).", "error");
+        highlight(sidInput);
+      } else {
+        setMessage(sidHelp, "Valid Student ID.", "valid");
+        clearHighlight(sidInput);
+      }
+    });
+
+
+    const programHelp = document.getElementById("programHelp");
+    programInput.addEventListener("input", () => {
+      const v = programInput.value;
+      if (v && validators.program(v)) {
+        setMessage(programHelp, "Looks good.", "valid");
+        clearHighlight(programDisplay);
+      }
+    });
+
+
+    const schoolYearInput = document.getElementById("schoolYear");
+    const schoolYearHelp = document.getElementById("schoolYearHelp");
+    schoolYearInput.addEventListener("change", () => {
+      const v = schoolYearInput.value;
+      if (!validators.schoolYear(v)) {
+        setMessage(schoolYearHelp, "Please select a school year.", "error");
+        highlight(schoolYearInput);
+      } else {
+        setMessage(schoolYearHelp, "Selected: " + v, "valid");
+        clearHighlight(schoolYearInput);
+      }
+    });
+
+
+    const phoneInput = document.getElementById("phoneNumber");
+    const phoneHelp = document.getElementById("phoneNumberHelp");
+    phoneInput.addEventListener("input", () => {
+      const v = phoneInput.value;
+      if (v.trim() === "") {
+        setMessage(phoneHelp, "Phone number is required.", "hint");
+        indicateEmpty(phoneInput);
+      } else if (!validators.phoneNumber(v)) {
+        setMessage(phoneHelp, "Must start with 09 and be 11 digits total.", "error");
+        highlight(phoneInput);
+      } else {
+        setMessage(phoneHelp, "Valid phone number.", "valid");
+        clearHighlight(phoneInput);
+      }
+    });
+
+
+    const emailInput = document.getElementById("email");
+    const emailHelp = document.getElementById("emailHelp");
+    emailInput.addEventListener("input", () => {
+      const v = emailInput.value;
+      if (v.trim() === "") {
+        setMessage(emailHelp, "Email is required.", "hint");
+        indicateEmpty(emailInput);
+      } else if (!validators.email(v)) {
+        setMessage(emailHelp, "Must be in the format name@gmail.com", "error");
+      } else {
+        setMessage(emailHelp, "Looks good.", "valid");
+      }
+    });
+
+
+    // Helpers for visuals
+    function highlight(el) {
+      if (el && typeof el.classList !== "undefined") el.classList.add("required-empty");
+      // also flash a quick red bar if a field is invalid
+      flashBar();
+    }
+    function clearHighlight(el) {
+      if (el && typeof el.classList !== "undefined") el.classList.remove("required-empty");
+    }
+    function indicateEmpty(el) {
+      if (el && typeof el.focus === "function") el.focus();
+      flashBar();
+    }
+    function flashBar() {
+      globalBar.style.display = "block";
+      globalBar.style.height = "6px";
+      globalBar.style.background = "var(--bar)";
+      globalBar.style.transform = "translateY(0)";
+      globalBar.classList.add("show");
+      setTimeout(() => {
+        globalBar.classList.remove("show");
+        globalBar.style.display = "block";
+      }, 500);
+    }
+
+
+    // Form submission
+    const form = document.getElementById("studentForm");
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+
+
+      // Collect values
+      const nameVal = nameInput.value;
+      const ageVal = ageInput.value;
+      const genderVal = document.querySelector('input[name="gender"]:checked')?.value;
+      const sidVal = sidInput.value;
+      const programVal = programInput.value;
+      const schoolYearVal = schoolYearInput.value;
+      const phoneVal = phoneInput.value;
+      const emailVal = emailInput.value;
+
+
+      const checks = [
+        { ok: validators.name(nameVal), label: "name", el: nameInput },
+        { ok: validators.age(ageVal), label: "age", el: ageInput },
+        { ok: !!genderVal, label: "gender", el: document.querySelectorAll('input[name="gender"]')[0] },
+        { ok: validators.studentId(sidVal), label: "studentId", el: sidInput },
+        { ok: validators.program(programVal), label: "program", el: programDisplay },
+        { ok: validators.schoolYear(schoolYearVal), label: "schoolYear", el: schoolYearInput },
+        { ok: validators.phoneNumber(phoneVal), label: "phoneNumber", el: phoneInput },
+        { ok: validators.email(emailVal), label: "email", el: emailInput }
+      ];
+
+
+      const allOk = checks.every(c => c.ok);
+
+
+      // If any field invalid, show a prominent alert and highlight the first failing field
+      if (!allOk) {
+        // Find first failing field
+        for (const c of checks) {
+          if (!c.ok) {
+            // Focus the field
+            if (c.el && typeof c.el.focus === "function") c.el.focus();
+            // Also add a visible error cue near the field
+            const msg = "Please correct the highlighted field before submitting.";
+            alert(msg);
+            // Trigger a quick red flash on the bar
+            flashBar();
+            // Add a temporary red border to the field
+            if (c.el) c.el.classList.add("required-empty");
+            // Remove after a moment
+            setTimeout(() => c.el && c.el.classList.remove("required-empty"), 1200);
+            break;
+          }
+        }
+        return;
+      }
+
+
+      alert("Form submitted successfully!");
+      form.reset();
+      // Clear messages
+      [nameHelp, ageHelp, genderHelp, sidHelp, programHelp, schoolYearHelp, phoneHelp, emailHelp].forEach(h => setMessage(h, "", "hint"));
+      // Reset program display
+      programDisplay.textContent = "Choose a program";
+      programInput.value = "";
+      // Hide outer bar if any
+      globalBar.style.transform = "translateY(-100%)";
+    });
+
+
+    function cancelForm() {
+      form.reset();
+      [nameHelp, ageHelp, genderHelp, sidHelp, programHelp, schoolYearHelp, phoneHelp, emailHelp].forEach(h => setMessage(h, "", "hint"));
+      programDisplay.textContent = "Choose a program";
+      programInput.value = "";
+      // Reset highlights
+      [nameInput, ageInput, sidInput, programDisplay, schoolYearInput, phoneInput, emailInput].forEach(el => {
+        if (el && typeof el.classList !== "undefined") el.classList.remove("required-empty");
+      });
+      globalBar.style.transform = "translateY(-100%)";
+    }
+  </script>
+</body>
+</html>                                                                                                                         
+
